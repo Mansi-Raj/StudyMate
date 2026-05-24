@@ -21,14 +21,14 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     // Spring Security calls this method during login to fetch the user's details
     @Override
-    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+    public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
         // Step 1: Look up the user in our database
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found with username: " + username));
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + email));
 
         // Step 2: Convert our custom User entity into Spring Security's UserDetails object
         return new org.springframework.security.core.userdetails.User(
-                user.getUsername(),
+                user.getEmail(),
                 user.getPassword(), // Spring will automatically check if the incoming password matches this hashed one
                 Collections.singletonList(new SimpleGrantedAuthority(user.getRole()))
         );

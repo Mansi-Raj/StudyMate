@@ -41,11 +41,11 @@ export class LoginComponent {
 
   login() {
     // Assuming authService handles JWT storage
-    this.authService.login({ username: this.email, password: this.password }).subscribe({
+    this.authService.login({ email: this.email, password: this.password }).subscribe({
       next: () => {
         // Storing name/email locally so the Chat Room can display it
         localStorage.setItem('userEmail', this.email);
-        localStorage.setItem('userName', this.email.split('@')[0]); // Fallback if name isn't fetched
+        localStorage.setItem('userName', this.email.split('@')[0]);
         this.router.navigate(['/chat']);
       },
       error: () => alert('Invalid credentials')

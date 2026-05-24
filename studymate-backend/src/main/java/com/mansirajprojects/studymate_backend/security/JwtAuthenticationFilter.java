@@ -10,6 +10,7 @@ import org.springframework.security.web.authentication.WebAuthenticationDetailsS
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import io.jsonwebtoken.ExpiredJwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -31,19 +32,26 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         // Step 1: Look for the "Authorization" header in the HTTP request
         final String authorizationHeader = request.getHeader("Authorization");
-        String username = null;
+        String userEmail = null;
         String jwt = null;
 
         // Step 2: Check if the header exists and starts with "Bearer " (standard JWT format)
         if (authorizationHeader != null && authorizationHeader.startsWith("Bearer ")) {
-            jwt = authorizationHeader.substring(7); // Remove "Bearer " to get just the token string
-            username = jwtUtil.extractUsername(jwt); // Decode the token to see who it belongs to
+            jwt = authorizationHeader.substring(7);
+            try {
+                userEmail = jwtUtil.extractUsername(jwt); // This is actually extracting the email now
+            } catch (ExpiredJwtException e) {
+                // Catch the expired token gracefully
+                System.out.println("JWT Token has expired");
+            } catch (Exception e) {
+                System.out.println("Invalid JWT Token");
+            }
         }
 
         // Step 3: If we found a username, but the user isn't logged into the Spring Context yet...
-        if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+        if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
             
-            UserDetails userDetails = this.userDetailsService.loadUserByUsername(username);
+            UserDetails userDetails = this.userDetailsService.loadUserByUsername(userEmail);
 
             // Step 4: Verify the token is mathematically valid and not expired
             if (jwtUtil.validateToken(jwt, userDetails.getUsername())) {

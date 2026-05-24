@@ -7,24 +7,32 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import lombok.Data;
 
 @Entity
-@Data
+@Table(name = "chat_messages")
+@Data // Lombok automatically generates getters, setters, equals, and toString methods
 public class ChatMessage {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String role; // "user" or "ai"
+    // Indicates if the message is from the "user" or the "ai"
+    @Column(nullable = false)
+    private String role; 
 
-    @Column(columnDefinition = "TEXT")
+    // columnDefinition = "TEXT" is required because AI responses can be very long
+    @Column(columnDefinition = "TEXT", nullable = false)
     private String content;
 
+    @Column(nullable = false)
     private LocalDateTime timestamp;
 
-    public void setTimestamp(LocalDateTime timestamp) {
-        this.timestamp = timestamp;
-    }
+    // CRITICAL: Links the message to the specific user who sent it
+    // This prevents all users from seeing each other's chats
+    @Column(nullable = false)
+    private String userEmail; 
+
 }

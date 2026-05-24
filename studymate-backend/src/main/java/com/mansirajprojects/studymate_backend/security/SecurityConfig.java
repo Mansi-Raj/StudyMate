@@ -12,6 +12,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration; // Added for explicit CORS setup
 
 // This class holds the master rules for your application's security
 @Configuration
@@ -24,10 +25,16 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-            // Enable CORS (Cross-Origin) so your Angular app on port 4200 can talk to Spring Boot on port 8080
-            .cors().and() 
+            // Explicitly allow CORS preflight requests from Angular
+            .cors(cors -> cors.configurationSource(request -> {
+                CorsConfiguration config = new CorsConfiguration();
+                config.addAllowedOrigin("http://localhost:4200");
+                config.addAllowedMethod("*"); // Allow GET, POST, OPTIONS, etc.
+                config.addAllowedHeader("*"); // Allow Authorization headers
+                return config;
+            }))
             // Disable CSRF because we are using stateless JWTs instead of session cookies
-            .csrf().disable()
+            .csrf(csrf -> csrf.disable())
             
             // Define which endpoints are public and which are locked
             .authorizeHttpRequests(auth -> auth

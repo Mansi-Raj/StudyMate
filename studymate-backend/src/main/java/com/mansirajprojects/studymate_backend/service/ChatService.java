@@ -7,6 +7,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
@@ -31,6 +33,10 @@ public class ChatService {
     }
 
     public ChatMessage processChatMessage(String userPrompt) {
+
+        Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        String currentUserEmail = ((UserDetails) principal).getUsername(); // returns email based on our CustomUserDetailsService
+
         // 1. Save User Message
         ChatMessage userMessage = new ChatMessage();
         userMessage.setRole("user");
@@ -46,6 +52,7 @@ public class ChatService {
         aiMessage.setRole("ai");
         aiMessage.setContent(aiResponseText);
         aiMessage.setTimestamp(LocalDateTime.now());
+        aiMessage.setUserEmail(currentUserEmail);
         return repository.save(aiMessage);
     }
 
