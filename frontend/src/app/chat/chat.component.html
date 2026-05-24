@@ -1,36 +1,31 @@
 <div class="flex flex-col h-screen bg-gray-50">
   
-  <!-- Top Navigation Bar -->
-  <header class="flex items-center justify-between px-6 py-4 text-white bg-blue-600 shadow-md">
-    <h1 class="text-xl font-bold">{{ title }}</h1>
-    <button (click)="logout()" class="px-4 py-2 text-sm text-blue-600 bg-white rounded-md">Logout</button>
-  </header>
+  <header class="flex items-center justify-between px-6 py-4 bg-white shadow border-b">
+    <div class="relative">
+      <button (click)="toggleMenu()" class="font-bold text-lg text-gray-800 focus:outline-none">
+        {{ isLoggedIn ? userName : 'Sign up / Sign in' }}
+      </button>
 
-  <!-- Main Chat Message Container. Linked to @ViewChild('scrollMe') -->
-  <main #scrollMe class="flex-1 p-6 overflow-y-auto">
-    <div class="space-y-4">
-      
-      <!-- Loops through the messages array. Uses ngClass to conditionally align/color bubbles based on role -->
-      <div *ngFor="let msg of messages" 
-           [ngClass]="{'ml-auto bg-blue-100': msg.role === 'user', 'bg-white': msg.role === 'ai'}"
-           class="p-4 rounded-lg shadow w-fit max-w-[80%]">
-        
-        <!-- [innerHTML] tells Angular to render the text as actual HTML tags (for our markdown parser) -->
-        <div [innerHTML]="msg.content" class="text-gray-800"></div>
-      </div>
-      
-      <!-- Typing Indicator, only visible when waiting for backend response -->
-      <div *ngIf="isLoading" class="p-4 bg-white rounded-lg shadow w-fit">
-        <p class="text-gray-500 italic">StudyMate is typing...</p>
+      <div *ngIf="showMenu && isLoggedIn" class="absolute left-0 mt-2 w-48 bg-white border rounded shadow-lg z-10">
+        <button (click)="deleteMyAccount()" class="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-100">
+          Delete my account
+        </button>
+        <button (click)="logout()" class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+          Log out
+        </button>
       </div>
     </div>
-  </main>
+  </header>
 
-  <!-- Bottom Input Bar -->
-  <footer class="p-4 bg-white border-t">
-    <form (ngSubmit)="onSubmit()" class="flex space-x-2 text-black">
-      <input type="text" [(ngModel)]="userInput" name="userInput" placeholder="Type your message..." class="flex-1 px-4 py-2 border rounded-full" autocomplete="off" [disabled]="isLoading" />
-      <button type="submit" [disabled]="isLoading" class="px-6 py-2 text-white bg-blue-600 rounded-full disabled:bg-blue-300">Send</button>
-    </form>
-  </footer>
+  <main class="flex-1 p-6 overflow-y-auto">
+    <div *ngIf="isLoggedIn" class="space-y-4">
+       <div *ngFor="let msg of messages" class="p-4 rounded-lg shadow w-fit bg-white text-gray-800">
+          {{ msg.content }}
+       </div>
+    </div>
+    
+    <div *ngIf="!isLoggedIn" class="text-center text-gray-400 mt-20">
+      User data erased. Please sign in.
+    </div>
+  </main>
 </div>

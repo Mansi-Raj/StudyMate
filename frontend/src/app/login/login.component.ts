@@ -2,49 +2,53 @@ import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { HttpClient } from '@angular/common/http';
 import { AuthService } from '../services/auth.service';
 
 @Component({
   selector: 'app-login',
   standalone: true,
   imports: [CommonModule, FormsModule],
-  templateUrl: './login.component.html',
-  styleUrl: './login.component.css'
+  templateUrl: './login.component.html'
 })
 export class LoginComponent {
-  username = '';
-  password = '';
-  isRegistering = false; // A toggle switch to alternate between Login UI and Register UI
+  isRegistering = false;
   
-  private authService = inject(AuthService);
+  email = '';
+  name = '';
+  password = '';
+  retypePassword = '';
+  mailSecurity = false;
+
+  private http = inject(HttpClient);
   private router = inject(Router);
+  private authService = inject(AuthService);
 
-  // Triggered when the user clicks 'Sign In' or 'Sign Up'
-  onSubmit() {
-    // Basic frontend validation
-    if (!this.username || !this.password) {
-      alert('Please enter both username and password.');
-      return;
-    }
+  register() {
+    if (this.password !== this.retypePassword) return alert("Passwords do not match");
+    if (!this.mailSecurity) return alert("Please check mail security box");
 
-    const credentials = { username: this.username, password: this.password };
+    this.http.post('http://localhost:8080/api/auth/register', { 
+      email: this.email, name: this.name, password: this.password 
+    }, { responseType: 'text' }).subscribe({
+      next: () => {
+        alert("Registration successful! You can now log in.");
+        this.isRegistering = false; // Redirect to sign in layout
+      },
+      error: (err) => alert(err.error || "Registration failed")
+    });
+  }
 
-    // Registration Flow
-    if (this.isRegistering) {
-      this.authService.register(credentials).subscribe({
-        next: () => {
-          alert('Registration successful! Please log in.');
-          this.isRegistering = false; // Flip them back to the login view automatically
-        },
-        error: (err) => alert(err.error || 'Registration failed')
-      });
-    } 
-    // Login Flow
-    else {
-      this.authService.login(credentials).subscribe({
-        next: () => this.router.navigate(['/chat']), // On success, redirect to the protected chat route
-        error: () => alert('Invalid username or password')
-      });
-    }
+  login() {
+    // Assuming authService handles JWT storage
+    this.authService.login({ username: this.email, password: this.password }).subscribe({
+      next: () => {
+        // Storing name/email locally so the Chat Room can display it
+        localStorage.setItem('userEmail', this.email);
+        localStorage.setItem('userName', this.email.split('@')[0]); // Fallback if name isn't fetched
+        this.router.navigate(['/chat']);
+      },
+      error: () => alert('Invalid credentials')
+    });
   }
 }

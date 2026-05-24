@@ -1,118 +1,68 @@
-import { Component, inject, ElementRef, ViewChild, AfterViewChecked, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { ChatService } from '../services/chat.service';
-import { AuthService } from '../services/auth.service';
+import { HttpClient } from '@angular/common/http';
 
 @Component({
   selector: 'app-chat',
   standalone: true,
-  imports: [CommonModule, FormsModule],
-  templateUrl: './chat.component.html',
-  styleUrl: './chat.component.css'
+  imports: [CommonModule],
+  templateUrl: './chat.component.html'
 })
-export class ChatComponent implements OnInit, AfterViewChecked {
-  title = 'StudyMate - AI Study Assistant';
-  userInput: string = '';
-  isLoading: boolean = false;
+export class ChatComponent implements OnInit {
+  isLoggedIn = false;
+  userName = '';
+  userEmail = '';
+  showMenu = false;
+  messages: any[] = []; // Your chat data array
   
-  // Dependency Injections
-  chatService = inject(ChatService);
-  cdr = inject(ChangeDetectorRef); // Used to manually trigger UI updates during the typing effect
-  private authService = inject(AuthService);
   private router = inject(Router);
-  
-  // Array to hold the conversation history
-  messages: { role: string, content: string, rawContent?: string }[] = [];
-
-  // Grabs a reference to the DOM element holding the messages so we can scroll it
-  @ViewChild('scrollMe') private myScrollContainer!: ElementRef;
+  private http = inject(HttpClient);
 
   ngOnInit() {
-    // Subscribe to existing chat history upon initialization
-    this.chatService.messages$.subscribe(history => {
-      if (this.messages.length === 0 && history) {
-        this.messages = [...history];
-      }
-    });
+    this.checkLoginStatus();
   }
 
-  // Fires after every view render to ensure the chat stays pinned to the bottom
-  ngAfterViewChecked() {
-    this.scrollToBottom();
+  checkLoginStatus() {
+    this.userEmail = localStorage.getItem('userEmail') || '';
+    this.userName = localStorage.getItem('userName') || '';
+    this.isLoggedIn = !!this.userEmail;
+    
+    if (this.isLoggedIn) {
+      // Load chat data
+      this.messages = [{ role: 'ai', content: 'Welcome back to StudyMate!' }];
+    }
   }
 
-  scrollToBottom(): void {
-    try {
-      this.myScrollContainer.nativeElement.scrollTop = this.myScrollContainer.nativeElement.scrollHeight;
-    } catch(err) { }
+  toggleMenu() {
+    if (!this.isLoggedIn) {
+      // Directs to sign in window
+      this.router.navigate(['/login']); 
+    } else {
+      this.showMenu = !this.showMenu;
+    }
   }
 
-  // Lightweight Markdown to HTML parser for styling AI responses
-  formatMarkdown(text: string): string {
-    let html = text;
-    html = html.replace(/^### (.*$)/gim, '<h3 class="text-lg font-bold mt-3 mb-1 text-gray-800">$1</h3>');
-    html = html.replace(/^## (.*$)/gim, '<h2 class="text-xl font-bold mt-4 mb-2 text-gray-900">$1</h2>');
-    html = html.replace(/\*\*(.*?)\*\*/gim, '<strong class="font-bold text-gray-900">$1</strong>');
-    html = html.replace(/\n/gim, '<br>');
-    return html;
-  }
-
-  // Triggered when user hits 'Send'
-  onSubmit() {
-    if (!this.userInput.trim()) return; // Ignore empty messages
-
-    const query = this.userInput;
-    this.userInput = ''; 
-    this.isLoading = true; // Show typing indicator
-
-    // Instantly append user's message to the UI
-    this.messages.push({ role: 'user', content: query });
-    this.cdr.detectChanges(); 
-
-    // Make the API call to the backend
-    this.chatService.sendMessage(query).subscribe({
-      next: (response: any) => { 
-        this.isLoading = false; // Hide typing indicator
-        const fullText = response.content || ""; 
-        
-        // Setup an empty message block for the AI response
-        this.messages.push({ role: 'ai', content: '', rawContent: '' });
-        const targetIndex = this.messages.length - 1;
-
-        // Splitting text by words to create the typing effect
-        const words = fullText.split(/(\s+)/);
-        let currentWordIndex = 0;
-        const typingSpeed = 30; // Milliseconds per word
-
-        // An interval loop to append words one-by-one
-        const typingInterval = setInterval(() => {
-          if (currentWordIndex < words.length) {
-            // Add raw text
-            this.messages[targetIndex].rawContent += words[currentWordIndex];
-            // Format to HTML live
-            this.messages[targetIndex].content = this.formatMarkdown(this.messages[targetIndex].rawContent!);
-            
-            currentWordIndex++;
-            this.cdr.detectChanges(); // Force UI to update with the new word
-          } else {
-            clearInterval(typingInterval); // Stop the loop when done
-          }
-        }, typingSpeed);
-      },
-      error: (err) => {
-        this.isLoading = false;
-        console.error(err);
-        this.messages.push({ role: 'ai', content: 'Network error!' });
-        this.cdr.detectChanges();
-      }
-    });
-  }
-
-  // Wipes the token and kicks user back to the login screen
   logout() {
-    this.authService.logout();
-    this.router.navigate(['/login']);
+    // Erases user data from window and memory
+    localStorage.clear(); 
+    this.messages = []; 
+    this.isLoggedIn = false;
+    this.showMenu = false;
+    // Window remains open as requested
+  }
+
+  deleteMyAccount() {
+    const confirmDelete = confirm("Are you sure you want to permanently delete your account?");
+    if (confirmDelete) {
+      this.http.post('http://localhost:8080/api/auth/delete', { email: this.userEmail }, { responseType: 'text' })
+        .subscribe({
+          next: () => {
+            alert("Account deleted.");
+            this.logout(); // Triggers the same erase-and-stay-open logic
+          },
+          error: () => alert("Failed to delete account.")
+        });
+    }
   }
 }

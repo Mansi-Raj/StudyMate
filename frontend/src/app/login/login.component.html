@@ -1,34 +1,35 @@
 <div class="flex items-center justify-center min-h-screen bg-gray-100">
   <div class="w-full max-w-md p-8 bg-white rounded-lg shadow-md">
     
-    <!-- Dynamic Header depending on state -->
-    <h2 class="mb-6 text-2xl font-bold text-center text-gray-800">
-      {{ isRegistering ? 'Register for StudyMate' : 'StudyMate Login' }}
-    </h2>
-    
-    <!-- Form binds to onSubmit() function -->
-    <form (ngSubmit)="onSubmit()" class="space-y-4">
-      <div>
-        <label class="block mb-1 text-sm font-medium text-gray-600">Username</label>
-        <!-- Two-way binding with [(ngModel)] links the input directly to the TypeScript variables -->
-        <input type="text" [(ngModel)]="username" name="username" class="w-full px-4 py-2 border rounded-md" required />
-      </div>
-      <div>
-        <label class="block mb-1 text-sm font-medium text-gray-600">Password</label>
-        <input type="password" [(ngModel)]="password" name="password" class="w-full px-4 py-2 border rounded-md" required />
-      </div>
+    <h2 class="mb-6 text-2xl font-bold text-center text-gray-800">StudyMate</h2>
+
+    <form *ngIf="!isRegistering" (ngSubmit)="login()" class="space-y-4">
+      <input type="email" [(ngModel)]="email" name="email" placeholder="Mail" class="w-full px-4 py-2 border rounded-md" required />
+      <input type="password" [(ngModel)]="password" name="password" placeholder="Password" class="w-full px-4 py-2 border rounded-md" required />
       
-      <!-- Dynamic Button Text -->
-      <button type="submit" class="w-full px-4 py-2 text-white bg-blue-600 rounded-md">
-        {{ isRegistering ? 'Sign Up' : 'Sign In' }}
-      </button>
+      <button type="submit" class="w-full px-4 py-2 text-white bg-blue-600 rounded-md">Sign In</button>
+      
+      <div class="text-center mt-2">
+        <button type="button" (click)="isRegistering = true" class="text-sm text-blue-600">Don’t have account? Sign up</button>
+      </div>
     </form>
 
-    <!-- Toggle Button to switch between forms -->
-    <div class="mt-4 text-center">
-      <button (click)="isRegistering = !isRegistering" class="text-sm text-blue-600 hover:underline">
-        {{ isRegistering ? 'Already have an account? Log in' : 'Need an account? Register' }}
-      </button>
-    </div>
+    <form *ngIf="isRegistering" (ngSubmit)="register()" class="space-y-4">
+      <input type="email" [(ngModel)]="email" name="email" placeholder="Email" class="w-full px-4 py-2 border rounded-md" required />
+      <input type="text" [(ngModel)]="name" name="name" placeholder="Name" class="w-full px-4 py-2 border rounded-md" required />
+      <input type="password" [(ngModel)]="password" name="password" placeholder="Password" class="w-full px-4 py-2 border rounded-md" required />
+      <input type="password" [(ngModel)]="retypePassword" name="retypePassword" placeholder="Retype Password" class="w-full px-4 py-2 border rounded-md" required />
+      
+      <div class="flex items-center">
+        <input type="checkbox" [(ngModel)]="mailSecurity" name="mailSecurity" class="mr-2" required />
+        <label class="text-sm">Mail security check</label>
+      </div>
+      
+      <button type="submit" class="w-full px-4 py-2 text-white bg-green-600 rounded-md">Sign Up</button>
+      
+      <div class="text-center mt-2">
+        <button type="button" (click)="isRegistering = false" class="text-sm text-blue-600">Already have account? Login</button>
+      </div>
+    </form>
   </div>
 </div>
