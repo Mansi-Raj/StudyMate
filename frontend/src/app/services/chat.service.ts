@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, BehaviorSubject, tap } from 'rxjs';
+import { Observable } from 'rxjs';
 import { ChatMessage } from '../models/chat.model';
 
 @Injectable({
@@ -14,5 +14,19 @@ export class ChatService {
 
   sendMessage(content: string): Observable<ChatMessage> {
     return this.http.post<ChatMessage>(this.apiUrl, { prompt: content });
+  }
+
+  // --- New methods for Guest Chat syncing ---
+  saveGuestMessages(messages: any[]) {
+    localStorage.setItem('guest_messages', JSON.stringify(messages));
+  }
+
+  getGuestMessages(): any[] {
+    const msgs = localStorage.getItem('guest_messages');
+    return msgs ? JSON.parse(msgs) : [];
+  }
+
+  clearGuestMessages() {
+    localStorage.removeItem('guest_messages');
   }
 }

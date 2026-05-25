@@ -15,9 +15,10 @@ RUN rm -rf /usr/share/nginx/html/*
 # 2. Copy our custom Nginx routing configuration
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-# 3. Copy the compiled Angular files. 
-# NOTE: If you are using Angular 17+, the build usually goes to /browser. 
-# If this still fails, check your local 'dist' folder to see the exact name.
+# 3. Copy the compiled Angular files.
 COPY --from=build /app/dist/frontend/browser /usr/share/nginx/html
+
+# 4. Fix permissions so the Nginx user can read the files
+RUN chmod -R 755 /usr/share/nginx/html
 
 EXPOSE 80

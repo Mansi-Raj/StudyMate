@@ -1,26 +1,57 @@
-import { Component, inject, OnInit } from '@angular/core';
+// frontend/src/app/chat/chat.component.ts
+import { Component, inject, OnInit, ViewChild, ElementRef, AfterViewChecked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
+import { FormsModule } from '@angular/forms';
+import { ChatService } from '../services/chat.service';
 
 @Component({
   selector: 'app-chat',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule], // Ensure FormsModule is imported for ngModel
   templateUrl: './chat.component.html'
 })
-export class ChatComponent implements OnInit {
+export class ChatComponent implements OnInit, AfterViewChecked {
   isLoggedIn = false;
   userName = '';
   userEmail = '';
   showMenu = false;
-  messages: any[] = []; // Your chat data array
-  
+  messages: any[] = [];
+  newMessage = '';
+  showScrollButton = false;
+
+  @ViewChild('chatContainer') private chatContainer!: ElementRef;
   private router = inject(Router);
   private http = inject(HttpClient);
+  private chatService = inject(ChatService);
+  
+  private isNearBottom = true;
 
   ngOnInit() {
     this.checkLoginStatus();
+  }
+
+  ngAfterViewChecked() {
+    if (this.isNearBottom) {
+      this.scrollToBottom();
+    }
+  }
+
+  // Listens to scroll events to toggle the "Scroll to Bottom" button
+  onScroll() {
+    const el = this.chatContainer.nativeElement;
+    // Check if user is scrolled up more than 100px from the bottom
+    this.isNearBottom = Math.abs(el.scrollHeight - el.scrollTop - el.clientHeight) < 100;
+    this.showScrollButton = !this.isNearBottom;
+  }
+
+  scrollToBottom(): void {
+    try {
+      this.chatContainer.nativeElement.scrollTop = this.chatContainer.nativeElement.scrollHeight;
+      this.isNearBottom = true;
+      this.showScrollButton = false;
+    } catch(err) { }
   }
 
   checkLoginStatus() {
@@ -28,15 +59,60 @@ export class ChatComponent implements OnInit {
     this.userName = localStorage.getItem('userName') || '';
     this.isLoggedIn = !!this.userEmail;
     
+    // Retrieve any messages typed while unauthenticated
+    const guestMsgs = this.chatService.getGuestMessages();
+    
     if (this.isLoggedIn) {
-      // Load chat data
-      this.messages = [{ role: 'ai', content: 'Welcome back to StudyMate!' }];
+      if (guestMsgs.length > 0) {
+        // Hydrate the guest chat into the active user session
+        this.messages = [...guestMsgs, { role: 'ai', content: `Welcome back, ${this.userName}! Your previous guest chat has been saved to your account.` }];
+        this.chatService.clearGuestMessages(); 
+        // Note: You would also send these to your Spring Boot backend here to persist them in the DB.
+      } else {
+        // Standard greeting for logged in users
+        this.messages = [{ role: 'ai', content: `Welcome back to StudyMate, ${this.userName}!` }];
+      }
+    } else {
+      // Standard greeting for guests + load guest cache if they refreshed
+      this.messages = guestMsgs.length > 0 ? guestMsgs : [{ role: 'ai', content: 'Welcome! You are chatting in Guest Mode. Log in to save your progress.' }];
     }
+  }
+
+  sendMessage() {
+    if (!this.newMessage.trim()) return;
+
+    // 1. Add user message
+    const msg = { role: 'user', content: this.newMessage };
+    this.messages.push(msg);
+    const tempInput = this.newMessage;
+    this.newMessage = '';
+    this.isNearBottom = true; // Auto scroll down on new message
+
+    // 2. Save to local storage if it's a guest
+    if (!this.isLoggedIn) {
+      this.chatService.saveGuestMessages(this.messages);
+    }
+
+    // 3. Send to Backend
+    this.chatService.sendMessage(tempInput).subscribe({
+      next: (aiResponse) => {
+        this.messages.push({ role: 'ai', content: aiResponse.content });
+        if (!this.isLoggedIn) {
+          this.chatService.saveGuestMessages(this.messages);
+        }
+      },
+      error: () => {
+         // Fallback mock response if backend isn't connected yet
+         setTimeout(() => {
+           this.messages.push({ role: 'ai', content: 'This is a simulated AI response. Please connect your backend.' });
+           if (!this.isLoggedIn) this.chatService.saveGuestMessages(this.messages);
+         }, 500);
+      }
+    });
   }
 
   toggleMenu() {
     if (!this.isLoggedIn) {
-      // Directs to sign in window
       this.router.navigate(['/login']); 
     } else {
       this.showMenu = !this.showMenu;
@@ -44,12 +120,13 @@ export class ChatComponent implements OnInit {
   }
 
   logout() {
-    // Erases user data from window and memory
-    localStorage.clear(); 
-    this.messages = []; 
+    localStorage.removeItem('jwt_token');
+    localStorage.removeItem('userEmail');
+    localStorage.removeItem('userName');
+    
     this.isLoggedIn = false;
     this.showMenu = false;
-    // Window remains open as requested
+    this.messages = [{ role: 'ai', content: 'You have been logged out. You are now chatting as a guest.' }];
   }
 
   deleteMyAccount() {
@@ -59,7 +136,7 @@ export class ChatComponent implements OnInit {
         .subscribe({
           next: () => {
             alert("Account deleted.");
-            this.logout(); // Triggers the same erase-and-stay-open logic
+            this.logout();
           },
           error: () => alert("Failed to delete account.")
         });
