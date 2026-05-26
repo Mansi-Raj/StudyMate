@@ -142,4 +142,9 @@ export class ChatComponent implements OnInit, AfterViewChecked {
         });
     }
   }
+  
+  // Add this helper method inside your ChatComponent class in chat.component.ts
+  navigateToLogin() {
+    this.router.navigate(['/login']);
+  }
 }

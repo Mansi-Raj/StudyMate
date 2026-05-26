@@ -1,59 +1,85 @@
-=<div class="flex h-screen bg-gray-50">
+<div class="flex flex-col h-screen bg-gray-50 text-gray-800">
   
-  <aside class="w-64 bg-gray-900 text-white flex flex-col justify-between shadow-xl">
-    <div class="p-6 text-2xl font-bold border-b border-gray-700">
-      StudyMate
+  <header class="flex items-center justify-between px-6 py-4 bg-white border-b border-gray-200 shadow-sm z-30">
+    <div class="flex items-center gap-3">
+      <div class="bg-blue-600 text-white font-bold rounded px-2.5 py-1 text-sm tracking-wider shadow-sm">
+        SM
+      </div>
+      <span class="text-xl font-bold tracking-tight text-gray-900">StudyMate</span>
+      <span class="text-xs font-medium text-gray-400 border-l border-gray-200 pl-3 pt-0.5">
+        AI Study Assistant
+      </span>
     </div>
-    
-    <div class="flex-1"></div> <div class="relative p-4 border-t border-gray-700">
-      <div *ngIf="showMenu && isLoggedIn" class="absolute bottom-full left-0 mb-2 w-full bg-white rounded shadow-lg z-10 text-gray-800">
-        <button (click)="logout()" class="block w-full text-left px-4 py-3 text-sm hover:bg-gray-100 border-b font-medium">
-          Log out
+
+    <div class="relative">
+      <button *ngIf="isLoggedIn" (click)="toggleMenu()" class="flex items-center gap-2.5 p-1.5 rounded-full hover:bg-gray-100 transition-colors focus:outline-none">
+        <div class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white font-semibold shadow-inner">
+          {{ userName ? userName.charAt(0).toUpperCase() : 'U' }}
+        </div>
+        <span class="text-sm font-semibold text-gray-700 hidden sm:block truncate max-w-[120px]">
+          {{ userName }}
+        </span>
+        <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+        </svg>
+      </button>
+
+      <div *ngIf="!isLoggedIn" class="flex items-center gap-4">
+        <button (click)="navigateToLogin()" class="text-sm font-semibold text-gray-600 hover:text-blue-600 transition-colors">
+          Log in
         </button>
-        <button (click)="deleteMyAccount()" class="block w-full text-left px-4 py-3 text-sm text-red-600 hover:bg-red-50 font-medium">
-          Delete my account
+        <button (click)="navigateToLogin()" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-full shadow-sm transition-all">
+          Sign up
         </button>
       </div>
 
-      <button (click)="toggleMenu()" class="w-full flex items-center justify-between p-2 rounded hover:bg-gray-800 focus:outline-none transition-colors">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-white font-bold">
-            {{ isLoggedIn ? userName.charAt(0).toUpperCase() : 'G' }}
-          </div>
-          <span class="font-semibold truncate">
-            {{ isLoggedIn ? userName : 'Login / Register' }}
-          </span>
-        </div>
-        <svg *ngIf="isLoggedIn" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-      </button>
+      <div *ngIf="showMenu && isLoggedIn" class="absolute right-0 mt-2 w-48 bg-white border border-gray-100 rounded-xl shadow-xl z-50 py-1 overflow-hidden">
+        <button (click)="logout()" class="flex items-center w-full px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 border-b border-gray-100 transition-colors">
+          <svg class="w-4 h-4 mr-2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+          </svg>
+          Log out
+        </button>
+        <button (click)="deleteMyAccount()" class="flex items-center w-full px-4 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 transition-colors">
+          <svg class="w-4 h-4 mr-2 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+          </svg>
+          Delete my account
+        </button>
+      </div>
     </div>
-  </aside>
+  </header>
 
-  <main class="flex-1 flex flex-col relative bg-white">
+  <main class="flex-1 flex flex-col relative bg-white overflow-hidden">
     
-    <div #chatContainer (scroll)="onScroll()" class="flex-1 p-6 overflow-y-auto space-y-4 relative scroll-smooth">
+    <div #chatContainer (scroll)="onScroll()" class="flex-1 p-6 overflow-y-auto space-y-4 relative scroll-smooth bg-gray-50/50">
       <div *ngFor="let msg of messages" 
-           [ngClass]="msg.role === 'user' ? 'bg-blue-100 ml-auto' : 'bg-gray-100 mr-auto'" 
-           class="p-4 rounded-xl shadow-sm w-fit max-w-2xl text-gray-800">
+           [ngClass]="msg.role === 'user' ? 'bg-blue-600 text-white ml-auto rounded-br-none' : 'bg-white text-gray-800 mr-auto rounded-bl-none border border-gray-200'" 
+           class="p-4 rounded-2xl shadow-sm w-fit max-w-2xl text-sm leading-relaxed">
         {{ msg.content }}
       </div>
     </div>
     
     <button *ngIf="showScrollButton" (click)="scrollToBottom()" 
-            class="absolute bottom-24 right-8 bg-white border border-gray-200 text-gray-600 rounded-full p-3 shadow-lg hover:bg-gray-50 transition-all z-20">
-      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            class="absolute bottom-24 right-8 bg-white border border-gray-200 text-gray-500 rounded-full p-3 shadow-lg hover:bg-gray-50 hover:text-gray-700 transition-all z-20 focus:outline-none">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
       </svg>
     </button>
 
-    <div class="p-4 bg-white border-t border-gray-200">
-      <div class="flex items-center gap-2 max-w-5xl mx-auto relative">
-        <input [(ngModel)]="newMessage" (keyup.enter)="sendMessage()" type="text" placeholder="Message StudyMate..." 
-               class="flex-1 p-4 bg-gray-50 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all">
-        <button (click)="sendMessage()" class="absolute right-2 bg-blue-600 text-white p-2 rounded-full hover:bg-blue-700 transition-colors">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+    <div class="p-4 bg-white border-t border-gray-200/80">
+      <div class="flex items-center gap-2 max-w-4xl mx-auto relative">
+        <input [(ngModel)]="newMessage" (keyup.enter)="sendMessage()" type="text" placeholder="Ask StudyMate something..." 
+               class="flex-1 py-3.5 pl-5 pr-14 bg-gray-50/70 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-sm transition-all placeholder-gray-400">
+        <button (click)="sendMessage()" class="absolute right-2 bg-blue-600 text-white p-2 rounded-full hover:bg-blue-700 active:scale-95 transition-all focus:outline-none shadow-sm">
+          <svg class="w-5 h-5 transform rotate-45 translate-x-[-1px] translate-y-[1px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+          </svg>
         </button>
       </div>
+      <p class="text-[11px] text-center text-gray-400 mt-2.5">
+        StudyMate can make mistakes. Consider verifying important information.
+      </p>
     </div>
 
   </main>
